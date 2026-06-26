@@ -1,0 +1,38 @@
+from datetime import date, timedelta
+
+from rest_framework import viewsets
+
+from accounts.permission import IsAdminOrLeaseOfficer
+from .models import Invoice, InvoiceBankDetail
+from .serializers import InvoiceSerializer, InvoiceBankDetailSerializer
+
+
+def generate_invoice_number():
+    last_invoice = Invoice.objects.order_by('-id').first()
+    if not last_invoice:
+        return 'INV-000001'
+    return f'INV-{last_invoice.id + 1:06d}'
+
+
+class InvoiceBankDetailViewSet(viewsets.ModelViewSet):
+    queryset = InvoiceBankDetail.objects.all()
+    serializer_class = InvoiceBankDetailSerializer
+    permission_classes = [IsAdminOrLeaseOfficer]
+
+
+class InvoiceViewSet(viewsets.ModelViewSet):
+    queryset = Invoice.objects.select_related('lease', 'bank_detail').all()
+    serializer_class = InvoiceSerializer
+    permission_classes = [IsAdminOrLeaseOfficer]
+
+    def perform_create(self, serializer):
+        if not serializer.validated_data.get('invoice_number'):
+            serializer.save(invoice_number=generate_invoice_number())
+        else:
+            serializer.save()
+
+    def perform_update(self, serializer):
+        invoice = serializer.save()
+        if invoice.due_date < date.today() and invoice.status == 'pending':
+            invoice.status = 'overdue'
+            invoice.save(update_fields=['status'])
