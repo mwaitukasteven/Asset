@@ -10,18 +10,26 @@ from .views import (
     ExportInvoicesView,
     ExportPaymentsView,
     ExportFinancialSummaryView,
+    ExportAssetsView,
+    ExportLeaseReportView,
+    ExportBudgetReportView,
+    ExportAssetReportView,
+    ExportOverallReportView,
 )
 
 urlpatterns = [
-    # Outbound: connect to Developer 1 (asset valuation & depreciation)
-    path('external/assets/', ExternalAssetListView.as_view(), name='integration-external-assets'),
-    path('external/assets/<str:asset_id>/', ExternalAssetDetailView.as_view(), name='integration-external-asset-detail'),
-    path('external/depreciation/', ExternalDepreciationView.as_view(), name='integration-external-depreciation'),
-    path('sync/assets/', SyncExternalAssetsView.as_view(), name='integration-sync-assets'),
-    # Inbound: Developer 1 report module pulls lease & budget data
-    path('exports/leases/', ExportLeasesView.as_view(), name='integration-export-leases'),
-    path('exports/budgets/', ExportBudgetsView.as_view(), name='integration-export-budgets'),
-    path('exports/invoices/', ExportInvoicesView.as_view(), name='integration-export-invoices'),
-    path('exports/payments/', ExportPaymentsView.as_view(), name='integration-export-payments'),
-    path('exports/financial-summary/', ExportFinancialSummaryView.as_view(), name='integration-export-summary'),
+    path('external/assets/', ExternalAssetListView.as_view()),
+    path('external/assets/<str:asset_id>/', ExternalAssetDetailView.as_view()),
+    path('external/depreciation/', ExternalDepreciationView.as_view()),
+    path('sync/assets/', SyncExternalAssetsView.as_view()),
+    path('exports/leases/', ExportLeasesView.as_view()),
+    path('exports/budgets/', ExportBudgetsView.as_view()),
+    path('exports/invoices/', ExportInvoicesView.as_view()),
+    path('exports/payments/', ExportPaymentsView.as_view()),
+    path('exports/financial-summary/', ExportFinancialSummaryView.as_view()),
+    path('exports/assets/', ExportAssetsView.as_view()),
+    path('reports/leases/', ExportLeaseReportView.as_view()),
+    path('reports/assets/', ExportAssetReportView.as_view()),
+    path('reports/budgets/', ExportBudgetReportView.as_view()),
+    path('reports/overall/', ExportOverallReportView.as_view()),
 ]

@@ -30,7 +30,13 @@ class Command(BaseCommand):
                 user.save()
                 self.stdout.write(self.style.SUCCESS(f'Created user {username} / {password}'))
             else:
+                if user.role != role:
+                    user.role = role
+                    user.save(update_fields=['role'])
                 self.stdout.write(f'User {username} already exists')
+
+        User.objects.filter(is_superuser=True, role='').update(role='admin')
+        User.objects.filter(username='admin').exclude(role='admin').update(role='admin')
 
         category, _ = AssetCategory.objects.get_or_create(
             name='Buildings',

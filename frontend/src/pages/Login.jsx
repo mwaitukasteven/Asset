@@ -19,11 +19,8 @@ export default function Login() {
     try {
       const { data } = await api.post('/accounts/login/', form);
       login(data);
-      if (data.must_change_password) {
-        navigate('/change-password');
-      } else {
-        navigate(roleHome(data.role));
-      }
+      const destination = data.must_change_password ? '/change-password' : (roleHome(data.role) || '/dashboard');
+      navigate(destination);
     } catch (err) {
       const data = err.response?.data;
       setError(
@@ -38,11 +35,11 @@ export default function Login() {
   return (
     <div className="login-page">
       <div className="login-card">
-        <h2>Asset Management System</h2>
+        <h2>Financial Management System</h2>
         <p className="muted">Lease Management & Budget Planning</p>
         <form className="form-grid" onSubmit={handleSubmit}>
           <label>
-            Username
+            Username or email
             <input
               value={form.username}
               onChange={(e) => setForm({ ...form, username: e.target.value })}
@@ -60,13 +57,11 @@ export default function Login() {
               autoComplete="current-password"
             />
           </label>
+          {/* <p className="muted login-hint">Tenants: use your username or email. Default password is your surname in UPPERCASE.</p> */}
           {error && <p className="error">{error}</p>}
-          <button className="btn" type="submit">
-            Sign in
-          </button>
-          <Link to="/forgot-password" className="link-muted">
-            Forgot password?
-          </Link>
+          <button className="btn" type="submit">Sign in</button>
+          <Link to="/forgot-password" className="link-muted">Forgot password?</Link>
+          <Link to="/" className="link-muted">← Back to home</Link>
         </form>
       </div>
     </div>

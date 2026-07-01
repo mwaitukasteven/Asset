@@ -3,16 +3,20 @@ from decimal import Decimal
 from django.db.models import Sum
 from rest_framework import viewsets
 
-from accounts.permission import IsAdminOrLeaseOfficer
+from accounts.permission import IsAdminOrLeaseOfficer, IsAdminOrLeaseOrFinance
 from invoices.models import Invoice
 from .models import Payment
 from .serializers import PaymentSerializer
 
 
 class PaymentViewSet(viewsets.ModelViewSet):
-    queryset = Payment.objects.select_related('invoice').all()
+    queryset = Payment.objects.select_related('invoice__lease__tenant').all()
     serializer_class = PaymentSerializer
-    permission_classes = [IsAdminOrLeaseOfficer]
+
+    def get_permissions(self):
+        if self.action in ('list', 'retrieve'):
+            return [IsAdminOrLeaseOrFinance()]
+        return [IsAdminOrLeaseOfficer()]
 
     def perform_create(self, serializer):
         payment = serializer.save()

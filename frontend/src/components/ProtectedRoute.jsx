@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, roleHome } from '../context/AuthContext';
 
 export default function ProtectedRoute({ children, roles, skipPasswordCheck }) {
   const { isAuthenticated, role, mustChangePassword } = useAuth();
@@ -13,8 +13,12 @@ export default function ProtectedRoute({ children, roles, skipPasswordCheck }) {
     return <Navigate to="/change-password" replace />;
   }
 
-  if (roles && !roles.includes(role)) {
-    return <Navigate to="/" replace />;
+  if (roles && role && !roles.includes(role)) {
+    return <Navigate to={roleHome(role)} replace />;
+  }
+
+  if (roles && !role) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return children;

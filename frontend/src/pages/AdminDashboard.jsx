@@ -13,38 +13,55 @@ export default function AdminDashboard() {
       ROLES.forEach((r) => { byRole[r] = 0; });
       data.forEach((u) => { byRole[u.role] = (byRole[u.role] || 0) + 1; });
       setStats({ total: data.length, byRole });
-    });
+    }).catch(() => {});
   }, []);
 
   return (
     <>
       <div className="page-header">
-        <h2>Admin Dashboard</h2>
-        <Link to="/admin/users" className="btn">
-          Manage Users
-        </Link>
-      </div>
-      <div className="grid-2">
-        <div className="card">
-          <span className="muted">Total users</span>
-          <p className="stat">{stats.total}</p>
+        <div>
+          <h2>Admin Dashboard</h2>
+          <p className="muted">Manage system users, roles, and access</p>
         </div>
-        {ROLES.map((role) => (
-          <div className="card" key={role}>
-            <span className="muted">{role.replace(/_/g, ' ')}</span>
-            <p className="stat">{stats.byRole[role] || 0}</p>
-          </div>
-        ))}
+        <Link to="/admin/users" className="btn">Manage Users</Link>
       </div>
+
+      <div className="stat-grid">
+        <div className="stat-card">
+          <span>Total Users</span>
+          <p>{stats.total}</p>
+        </div>
+        <div className="stat-card stat-opex">
+          <span>Lease Managers</span>
+          <p>{stats.byRole.lease_officer || 0}</p>
+        </div>
+        <div className="stat-card stat-capex">
+          <span>Finance Managers</span>
+          <p>{stats.byRole.finance_officer || 0}</p>
+        </div>
+        <div className="stat-card stat-revenue">
+          <span>Tenants</span>
+          <p>{stats.byRole.tenant || 0}</p>
+        </div>
+      </div>
+
       <div className="card">
-        <h3>Admin capabilities</h3>
-        <ul className="feature-list">
-          <li>Add and delete system users</li>
-          <li>View all users and their roles</li>
-          <li>Search users by name, email, or username</li>
-          <li>Oversee lease, budget, and financial modules</li>
-        </ul>
+        <h3>Quick Actions</h3>
+        <div className="actions">
+          <Link to="/admin/users" className="btn">Add Lease / Finance Manager</Link>
+          <Link to="/admin/users" className="btn secondary">View & Edit Profiles</Link>
+        </div>
       </div>
+
+      {/* <div className="card">
+        <h3>Admin Responsibilities</h3>
+        <ul className="feature-list">
+          <li>Create users for Lease Manager and Finance Manager roles</li>
+          <li>View and edit user profiles</li>
+          <li>Reset passwords when staff forget credentials</li>
+          <li>Search and filter users by role</li>
+        </ul>
+      </div> */}
     </>
   );
 }

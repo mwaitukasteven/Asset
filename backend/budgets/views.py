@@ -1,12 +1,15 @@
 from decimal import Decimal
 
 from django.db.models import Sum
-from rest_framework import viewsets
+from rest_framework import viewsets, status
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permission import IsAdminOrFinanceOfficer, IsAdminOrLeaseOrFinance
+from accounts.permission import IsAdminOrFinanceOfficer, IsAdminOrLeaseOrFinance, IsTenant
+from rest_framework.permissions import IsAuthenticated
 from payments.models import Payment
+from payments.serializers import PaymentSerializer
 from invoices.models import Invoice
 from .models import Budget, BudgetLine
 from .serializers import (
@@ -14,6 +17,7 @@ from .serializers import (
     BudgetWriteSerializer,
     BudgetLineSerializer,
 )
+from .services import get_revenue_for_year
 
 
 class BudgetViewSet(viewsets.ModelViewSet):
@@ -34,14 +38,72 @@ class BudgetLineViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = super().get_queryset()
         budget_id = self.request.query_params.get('budget')
+        category = self.request.query_params.get('category')
         if budget_id:
             qs = qs.filter(budget_id=budget_id)
+        if category:
+            qs = qs.filter(category=category)
         return qs
 
 
-class FinancialReportView(APIView):
-    """Total receipts and OPEX/CAPEX budget breakdown for reporting."""
+class RevenueSummaryView(APIView):
+    permission_classes = [IsAdminOrFinanceOfficer]
 
+    def get(self, request):
+        year = request.query_params.get('year')
+        revenue = get_revenue_for_year(year)
+        payments = Payment.objects.select_related('invoice__lease__tenant').order_by('-payment_date')
+        if year:
+            payments = payments.filter(payment_date__year=year)
+
+        return Response({
+            'year': year,
+            'total_revenue': str(revenue),
+            'payment_count': payments.count(),
+            'recent_payments': PaymentSerializer(payments[:20], many=True).data,
+        })
+
+
+class FinanceDashboardView(APIView):
+    permission_classes = [IsAdminOrFinanceOfficer]
+
+    def get(self, request):
+        year = request.query_params.get('year') or str(__import__('datetime').date.today().year)
+        revenue = get_revenue_for_year(year)
+
+        budgets = Budget.objects.filter(year=year).prefetch_related('budgetline_set')
+        budget_data = BudgetSerializer(budgets, many=True).data
+
+        total_budget = budgets.aggregate(t=Sum('total_budget'))['t'] or Decimal('0')
+        lines = BudgetLine.objects.filter(budget__year=year)
+        opex = lines.filter(category='opex').aggregate(
+            allocated=Sum('allocated_amount'), spent=Sum('spent_amount'),
+        )
+        capex = lines.filter(category='capex').aggregate(
+            allocated=Sum('allocated_amount'), spent=Sum('spent_amount'),
+        )
+
+        payments = Payment.objects.filter(payment_date__year=year).order_by('-payment_date')[:10]
+
+        return Response({
+            'year': year,
+            'total_revenue': str(revenue),
+            'total_budget_planned': str(total_budget),
+            'budget_within_revenue': total_budget <= revenue if revenue else True,
+            'opex': {
+                'allocated': str(opex['allocated'] or 0),
+                'spent': str(opex['spent'] or 0),
+            },
+            'capex': {
+                'allocated': str(capex['allocated'] or 0),
+                'spent': str(capex['spent'] or 0),
+            },
+            'budgets': budget_data,
+            'recent_payments': PaymentSerializer(payments, many=True).data,
+        })
+
+
+class FinancialReportView(APIView):
     permission_classes = [IsAdminOrLeaseOrFinance]
 
     def get(self, request):
@@ -53,9 +115,7 @@ class FinancialReportView(APIView):
             payment_qs = payment_qs.filter(payment_date__year=year)
             invoice_qs = invoice_qs.filter(issue_date__year=year)
 
-        total_received = payment_qs.aggregate(
-            total=Sum('amount_paid')
-        )['total'] or Decimal('0')
+        total_received = payment_qs.aggregate(total=Sum('amount_paid'))['total'] or Decimal('0')
 
         budget_qs = Budget.objects.all()
         if year:
@@ -64,12 +124,10 @@ class FinancialReportView(APIView):
         line_qs = BudgetLine.objects.filter(budget__in=budget_qs)
 
         capex = line_qs.filter(category='capex').aggregate(
-            allocated=Sum('allocated_amount'),
-            spent=Sum('spent_amount'),
+            allocated=Sum('allocated_amount'), spent=Sum('spent_amount'),
         )
         opex = line_qs.filter(category='opex').aggregate(
-            allocated=Sum('allocated_amount'),
-            spent=Sum('spent_amount'),
+            allocated=Sum('allocated_amount'), spent=Sum('spent_amount'),
         )
 
         asset_breakdown = []

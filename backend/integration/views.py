@@ -16,6 +16,7 @@ from leases.serializers import LeaseAgreementSerializer
 from payments.models import Payment
 from payments.serializers import PaymentSerializer
 from properties.models import AssetCategory, Property
+from properties.serializers import PropertySerializer
 
 from .permissions import HasIntegrationAPIKey
 from .services import AssetService, DepreciationService
@@ -213,4 +214,117 @@ class ExportFinancialSummaryView(APIView):
                 'total_allocated': str(line_summary['total_allocated'] or 0),
                 'total_spent': str(line_summary['total_spent'] or 0),
             },
+        })
+
+
+class ExportAssetsView(APIView):
+    """Asset report for Patrick's report module."""
+
+    permission_classes = [HasIntegrationAPIKey]
+
+    def get(self, request):
+        properties = Property.objects.select_related('category').prefetch_related('units').all()
+        return Response(PropertySerializer(properties, many=True).data)
+
+
+class ExportLeaseReportView(APIView):
+    permission_classes = [HasIntegrationAPIKey]
+
+    def get(self, request):
+        year = request.query_params.get('year')
+        leases = LeaseAgreement.objects.select_related('tenant', 'property', 'unit').all()
+        if year:
+            leases = leases.filter(start_date__year__lte=int(year), end_date__year__gte=int(year))
+        data = LeaseAgreementSerializer(leases, many=True).data
+        return Response({
+            'report_type': 'lease_report',
+            'year': year,
+            'total_leases': len(data),
+            'active': sum(1 for l in data if l.get('status') == 'active'),
+            'leases': data,
+        })
+
+
+class ExportBudgetReportView(APIView):
+    permission_classes = [HasIntegrationAPIKey]
+
+    def get(self, request):
+        year = request.query_params.get('year')
+        budgets = Budget.objects.prefetch_related('budgetline_set__linked_property').all()
+        if year:
+            budgets = budgets.filter(year=year)
+        serialized = BudgetSerializer(budgets, many=True).data
+        from budgets.services import get_revenue_for_year
+        revenue = get_revenue_for_year(year)
+        return Response({
+            'report_type': 'budget_report',
+            'year': year,
+            'total_revenue': str(revenue),
+            'budgets': serialized,
+        })
+
+
+class ExportAssetReportView(APIView):
+    permission_classes = [HasIntegrationAPIKey]
+
+    def get(self, request):
+        properties = Property.objects.select_related('category').all()
+        leases = LeaseAgreement.objects.filter(status='active').select_related('property')
+        leased_ids = set(leases.values_list('property_id', flat=True))
+        assets = []
+        for p in properties:
+            assets.append({
+                'asset_code': p.asset_code,
+                'asset_name': p.asset_name,
+                'category': p.category.name,
+                'location': p.location,
+                'available_for_lease': p.available_for_lease,
+                'currently_leased': p.id in leased_ids,
+            })
+        return Response({
+            'report_type': 'asset_report',
+            'total_assets': len(assets),
+            'assets': assets,
+        })
+
+
+class ExportOverallReportView(APIView):
+    """Combined report for Student & Patrick financial report modules."""
+
+    permission_classes = [HasIntegrationAPIKey]
+
+    def get(self, request):
+        year = request.query_params.get('year')
+        from budgets.services import get_revenue_for_year
+
+        revenue = get_revenue_for_year(year)
+        leases = LeaseAgreement.objects.select_related('tenant', 'property').all()
+        if year:
+            leases = leases.filter(start_date__year__lte=int(year), end_date__year__gte=int(year))
+
+        payments = Payment.objects.all()
+        budgets = Budget.objects.all()
+        if year:
+            payments = payments.filter(payment_date__year=int(year))
+            budgets = budgets.filter(year=int(year))
+
+        line_qs = BudgetLine.objects.filter(budget__in=budgets)
+        properties = Property.objects.count()
+
+        return Response({
+            'report_type': 'overall_report',
+            'year': year,
+            'summary': {
+                'total_revenue': str(revenue),
+                'total_payments': payments.count(),
+                'total_leases': leases.count(),
+                'active_leases': leases.filter(status='active').count(),
+                'total_assets': properties,
+                'total_budget': str(budgets.aggregate(t=Sum('total_budget'))['t'] or 0),
+                'opex_spent': str(line_qs.filter(category='opex').aggregate(t=Sum('spent_amount'))['t'] or 0),
+                'capex_spent': str(line_qs.filter(category='capex').aggregate(t=Sum('spent_amount'))['t'] or 0),
+            },
+            'lease_report': LeaseAgreementSerializer(leases, many=True).data,
+            'payment_report': PaymentSerializer(payments.select_related('invoice')[:100], many=True).data,
+            'budget_report': BudgetSerializer(budgets.prefetch_related('budgetline_set'), many=True).data,
         })

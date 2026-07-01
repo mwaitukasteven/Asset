@@ -55,13 +55,13 @@ export default function LeaseDashboard() {
           <p className="stat">{stats.invoices}</p>
         </div>
       </div>
-      <div className="card">
+      {/* <div className="card">
         <h3>Module dependency</h3>
         <p className="muted">
           Leases are created against assets registered in the Asset Valuation module. Use the
           Properties page to sync assets from your fellow developer&apos;s system before creating leases.
         </p>
-      </div>
+      </div>*/ }
     </>
   );
 }

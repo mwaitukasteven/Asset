@@ -1,16 +1,20 @@
 from django.db.models import Q
 from rest_framework import viewsets, status
+from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from accounts.auth_utils import default_password_from_last_name
 from accounts.permission import IsAdmin
 from .models import User
 from .serializers import (
     UserSerializer,
     UserProfileSerializer,
     CreateUserSerializer,
+    UpdateUserSerializer,
+    AdminResetPasswordSerializer,
     LoginSerializer,
     ChangePasswordSerializer,
     PasswordResetRequestSerializer,
@@ -25,6 +29,8 @@ class UserViewSet(viewsets.ModelViewSet):
     def get_serializer_class(self):
         if self.action == 'create':
             return CreateUserSerializer
+        if self.action in ('update', 'partial_update'):
+            return UpdateUserSerializer
         return UserSerializer
 
     def get_queryset(self):
@@ -42,6 +48,21 @@ class UserViewSet(viewsets.ModelViewSet):
             qs = qs.filter(role=role)
         return qs
 
+    @action(detail=True, methods=['post'], url_path='reset-password')
+    def reset_password(self, request, pk=None):
+        user = self.get_object()
+        serializer = AdminResetPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        new_password = serializer.validated_data.get('new_password') or default_password_from_last_name(user.last_name)
+        user.set_password(new_password)
+        user.must_change_password = True
+        user.save()
+        return Response({
+            'message': 'Password reset successfully.',
+            'temporary_password': new_password,
+            'must_change_password': True,
+        })
+
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
@@ -58,6 +79,11 @@ class LoginView(APIView):
             )
 
         refresh = RefreshToken.for_user(user)
+
+        if not user.role and user.is_superuser:
+            user.role = 'admin'
+            user.save(update_fields=['role'])
+
         return Response({
             'refresh': str(refresh),
             'access': str(refresh.access_token),

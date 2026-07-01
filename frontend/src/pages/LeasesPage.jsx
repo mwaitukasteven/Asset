@@ -67,6 +67,20 @@ export default function LeasesPage() {
     load();
   };
 
+  const downloadContract = async (id) => {
+    const token = localStorage.getItem('access_token');
+    const res = await fetch(`/api/leases/leases/${id}/download-contract/`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lease_${id}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <>
       <div className="page-header">
@@ -182,11 +196,12 @@ export default function LeasesPage() {
                   <span className={`badge ${l.status}`}>{l.status}</span>
                 </td>
                 <td>
-                  {l.status === 'active' && (
-                    <button className="btn danger" type="button" onClick={() => terminateLease(l.id)}>
-                      Terminate
-                    </button>
-                  )}
+                  <div className="actions">
+                    <button className="btn btn-sm secondary" type="button" onClick={() => downloadContract(l.id)}>Download</button>
+                    {l.status === 'active' && (
+                      <button className="btn btn-sm danger" type="button" onClick={() => terminateLease(l.id)}>Terminate</button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

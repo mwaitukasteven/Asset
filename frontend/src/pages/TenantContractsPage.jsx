@@ -1,6 +1,20 @@
 import { useEffect, useState } from 'react';
 import api from '../api/client';
 
+async function downloadContract(id) {
+  const token = localStorage.getItem('access_token');
+  const res = await fetch(`/api/leases/my-contracts/${id}/download-contract/`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `lease_${id}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function TenantContractsPage() {
   const [contracts, setContracts] = useState([]);
 
@@ -10,30 +24,25 @@ export default function TenantContractsPage() {
 
   return (
     <>
-      <div className="page-header">
-        <h2>My Lease Contracts</h2>
-      </div>
-      <div className="card">
+      <div className="page-header"><h2>My Lease Contracts</h2></div>
+      <div className="contract-grid">
         {contracts.length === 0 ? (
-          <p className="muted">You have no lease contracts yet.</p>
-        ) : (
-          <div className="contract-grid">
-            {contracts.map((c) => (
-              <article className="contract-card" key={c.id}>
-                <div className="contract-header">
-                  <h3>{c.lease_number || `Contract #${c.id}`}</h3>
-                  <span className={`badge ${c.status}`}>{c.status}</span>
-                </div>
-                <dl>
-                  <div><dt>Property</dt><dd>{c.property_name}</dd></div>
-                  <div><dt>Unit</dt><dd>{c.unit_number || 'Whole property'}</dd></div>
-                  <div><dt>Period</dt><dd>{c.start_date} → {c.end_date}</dd></div>
-                  <div><dt>Monthly rent</dt><dd>{c.monthly_rent}</dd></div>
-                </dl>
-              </article>
-            ))}
-          </div>
-        )}
+          <div className="card"><p className="muted">No contracts yet.</p></div>
+        ) : contracts.map((c) => (
+          <article className="contract-card" key={c.id}>
+            <div className="contract-header">
+              <h3>{c.lease_number || `#${c.id}`}</h3>
+              <span className={`badge ${c.status}`}>{c.status}</span>
+            </div>
+            <dl>
+              <div><dt>Property</dt><dd>{c.property_name}</dd></div>
+              <div><dt>Unit</dt><dd>{c.unit_number || 'Whole property'}</dd></div>
+              <div><dt>Period</dt><dd>{c.start_date} → {c.end_date}</dd></div>
+              <div><dt>Monthly Rent</dt><dd>{c.monthly_rent}</dd></div>
+            </dl>
+            <button className="btn btn-sm" type="button" onClick={() => downloadContract(c.id)}>Download Agreement</button>
+          </article>
+        ))}
       </div>
     </>
   );

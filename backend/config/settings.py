@@ -107,9 +107,12 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
-EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+# EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'byteujamaa1@gmail.com')
+EMAIL_HOST_USER = ('byteujamaa1@gmail.com')
+# EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', 'kzat ofxx jcfw juit')
+EMAIL_HOST_PASSWORD = ('kzat ofxx jcfw juit')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'noreply@asset.local')
+# DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'noreply@asset.local')
 
 if DEBUG and not EMAIL_HOST_PASSWORD:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
@@ -128,7 +131,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # Fellow developer's asset valuation API (Developer 1)
 PATRICK_API_BASE_URL = os.environ.get(
     'PATRICK_API_BASE_URL',
-    'http://localhost:8001/api/integration',
+    'http://localhost:8000/api/integration',
 )
 
 # Shared key for report module to pull lease/budget exports

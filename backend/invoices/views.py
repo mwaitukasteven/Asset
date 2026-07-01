@@ -1,8 +1,9 @@
 from datetime import date, timedelta
 
 from rest_framework import viewsets
+from rest_framework.permissions import IsAuthenticated
 
-from accounts.permission import IsAdminOrLeaseOfficer
+from accounts.permission import IsAdminOrLeaseOfficer, IsTenant
 from .models import Invoice, InvoiceBankDetail
 from .serializers import InvoiceSerializer, InvoiceBankDetailSerializer
 
@@ -36,3 +37,13 @@ class InvoiceViewSet(viewsets.ModelViewSet):
         if invoice.due_date < date.today() and invoice.status == 'pending':
             invoice.status = 'overdue'
             invoice.save(update_fields=['status'])
+
+
+class MyInvoiceViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = InvoiceSerializer
+    permission_classes = [IsAuthenticated, IsTenant]
+
+    def get_queryset(self):
+        return Invoice.objects.select_related(
+            'lease__property', 'lease__tenant',
+        ).filter(lease__tenant__user=self.request.user).order_by('-issue_date')
