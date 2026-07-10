@@ -32,15 +32,14 @@ export default function FinancePaymentsPage() {
         <p className="muted">Payments recorded by the Lease Officer appear here for budget planning.</p>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Reference</th><th>Invoice</th></tr></thead>
+            <thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Invoice Number</th></tr></thead>
             <tbody>
               {data.recent_payments?.map((p) => (
                 <tr key={p.id}>
                   <td>{p.payment_date}</td>
                   <td>{p.amount_paid}</td>
                   <td>{p.payment_method}</td>
-                  <td>{p.reference_number}</td>
-                  <td>{p.invoice}</td>
+                  <td>{p.invoice_number}</td>
                 </tr>
               ))}
             </tbody>

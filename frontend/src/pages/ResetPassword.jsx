@@ -48,6 +48,7 @@ export default function ResetPassword() {
     <div className="login-page">
       <div className="login-card">
         <h2>Set New Password</h2>
+        <p className="muted">password must be at least 8 characters long, password must contain numbers and letters, password must contain at least one special character</p>
         <form className="form-grid" onSubmit={handleSubmit}>
           <label>
             New password

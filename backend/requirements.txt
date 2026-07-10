@@ -9,3 +9,4 @@ python-decouple==3.8
 sqlparse==0.5.5
 requests==2.32.3
 Pillow==12.2.0
+weasyprint==69.0

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import api from '../api/client';
+import { formatInputNumber, parseNumber } from '../utils/format';
 
-const emptyLine = { budget: '', category: 'opex', description: '', linked_property: '', allocated_amount: '', spent_amount: '0' };
+const emptyLine = { budget: '', category: 'opex', description: '', allocated_amount: '' };
 
 export default function BudgetLinesPage() {
   const [budgets, setBudgets] = useState([]);
@@ -29,9 +30,10 @@ export default function BudgetLinesPage() {
     setError('');
     try {
       await api.post('/budgets/lines/', {
-        ...form,
         budget: Number(form.budget),
-        linked_property: form.linked_property ? Number(form.linked_property) : null,
+        category: form.category,
+        description: form.description,
+        allocated_amount: parseNumber(form.allocated_amount),
       });
       setForm(emptyLine);
       load();
@@ -54,11 +56,7 @@ export default function BudgetLinesPage() {
             <option value="opex">OPEX</option><option value="capex">CAPEX</option>
           </select></label>
           <label>Description<input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required /></label>
-          <label>Linked Asset<select value={form.linked_property} onChange={(e) => setForm({ ...form, linked_property: e.target.value })}>
-            <option value="">None</option>{properties.map((p) => <option key={p.id} value={p.id}>{p.asset_name}</option>)}
-          </select></label>
-          <label>Allocated<input type="number" step="0.01" value={form.allocated_amount} onChange={(e) => setForm({ ...form, allocated_amount: e.target.value })} required /></label>
-          <label>Spent<input type="number" step="0.01" value={form.spent_amount} onChange={(e) => setForm({ ...form, spent_amount: e.target.value })} /></label>
+          <label>Allocated Amount<input type="text" value={formatInputNumber(form.allocated_amount)} onChange={(e) => setForm({ ...form, allocated_amount: formatInputNumber(e.target.value) })} placeholder="0" required /></label>
           <button className="btn" type="submit">Add Line</button>
         </form>
       </div>
@@ -71,15 +69,14 @@ export default function BudgetLinesPage() {
         </div>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Category</th><th>Description</th><th>Asset</th><th>Allocated</th><th>Spent</th></tr></thead>
+            <thead><tr><th>Category</th><th>Description</th><th>Allocated</th><th>Spent</th></tr></thead>
             <tbody>
               {lines.map((l) => (
                 <tr key={l.id}>
                   <td><span className={`badge ${l.category}`}>{l.category.toUpperCase()}</span></td>
                   <td>{l.description}</td>
-                  <td>{l.property_name || '—'}</td>
-                  <td>{l.allocated_amount}</td>
-                  <td>{l.spent_amount}</td>
+                  <td>{Number(l.allocated_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                  <td>{Number(l.spent_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 </tr>
               ))}
             </tbody>

@@ -17,7 +17,7 @@ export default function Layout() {
     { to: '/leases', label: 'Leases' },
     { to: '/properties', label: 'Assets' },
     { to: '/invoices', label: 'Invoices' },
-    { to: '/payments', label: 'Record Payments' },
+    { to: '/payment-confirmations', label: 'Payment Confirmations' },
     // { to: '/reports', label: 'Reports' },
   ];
 
@@ -26,6 +26,7 @@ export default function Layout() {
     { to: '/finance/payments', label: 'Revenue & Payments' },
     { to: '/budgets/plans', label: 'Budget Plans' },
     { to: '/budgets/lines', label: 'Budget Lines' },
+    { to: '/expenses', label: 'Record Expenses' },
     // { to: '/reports', label: 'Reports Hub' },
   ];
 

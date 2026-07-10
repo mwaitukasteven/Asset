@@ -6,6 +6,7 @@ const empty = { invoice: '', amount_paid: '', payment_date: new Date().toISOStri
 export default function PaymentsPage() {
   const [invoices, setInvoices] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [invoiceQuery, setInvoiceQuery] = useState('');
   const [form, setForm] = useState(empty);
   const [message, setMessage] = useState('');
 
@@ -39,10 +40,33 @@ export default function PaymentsPage() {
       <div className="card">
         <h3>Confirm Tenant Payment</h3>
         <form className="form-grid form-wide" onSubmit={handleSubmit}>
-          <label>Invoice<select value={form.invoice} onChange={(e) => setForm({ ...form, invoice: e.target.value })} required>
-            <option value="">Select pending invoice</option>
-            {invoices.map((i) => <option key={i.id} value={i.id}>{i.invoice_number} — {i.tenant_name} — {i.amount}</option>)}
-          </select></label>
+          <label>
+            Search pending invoices
+            <input
+              placeholder="Search by number, tenant or amount"
+              value={invoiceQuery}
+              onChange={(e) => setInvoiceQuery(e.target.value)}
+            />
+          </label>
+          <label>
+            Invoice
+            <select value={form.invoice} onChange={(e) => setForm({ ...form, invoice: e.target.value })} required>
+              <option value="">Select pending invoice</option>
+              {invoices.filter((i) => {
+                const query = invoiceQuery.toLowerCase();
+                return (
+                  !query ||
+                  i.invoice_number.toLowerCase().includes(query) ||
+                  i.tenant_name?.toLowerCase().includes(query) ||
+                  String(i.amount).includes(query)
+                );
+              }).map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.invoice_number} — {i.tenant_name} — {i.amount}
+                </option>
+              ))}
+            </select>
+          </label>
           <label>Amount Paid<input type="number" step="0.01" value={form.amount_paid} onChange={(e) => setForm({ ...form, amount_paid: e.target.value })} required /></label>
           <label>Payment Date<input type="date" value={form.payment_date} onChange={(e) => setForm({ ...form, payment_date: e.target.value })} required /></label>
           <label>Method<input value={form.payment_method} onChange={(e) => setForm({ ...form, payment_method: e.target.value })} required /></label>

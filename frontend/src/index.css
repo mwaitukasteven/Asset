@@ -102,6 +102,8 @@ th, td { text-align: left; padding: 0.7rem 0.6rem; border-bottom: 1px solid var(
 th { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
 tr:hover td { background: #f8fafc; }
 
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+
 .form-grid { display: grid; gap: 0.85rem; max-width: 520px; }
 .form-grid.form-wide { max-width: 100%; }
 @media (min-width: 640px) { .form-wide { grid-template-columns: repeat(2, 1fr); } }
@@ -181,6 +183,26 @@ tr:hover td { background: #f8fafc; }
 
 .year-picker { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
 .year-picker input { width: 100px; padding: 0.45rem 0.55rem; border: 1px solid var(--border); border-radius: 8px; }
+
+.highlight-amount { font-weight: 600; color: var(--danger); font-size: 1.1em; }
+
+/* Progress Bar */
+.progress-bar { position: relative; height: 24px; background: #e2e8f0; border-radius: 4px; overflow: hidden; display: flex; align-items: center; }
+.progress-fill { height: 100%; transition: width 0.3s ease; }
+.progress-text { position: absolute; width: 100%; text-align: center; font-size: 0.75rem; font-weight: 600; color: #1e293b; z-index: 1; }
+
+/* Budget Summary */
+.budget-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.summary-item { background: #f0f4f8; border-left: 4px solid var(--primary); padding: 1rem; border-radius: 6px; }
+.summary-item span { display: block; font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+.summary-item strong { display: block; font-size: 1.3rem; color: var(--text); }
+
+/* Row Editing State */
+table tr.row-editing { background: #fef3c7; }
+table tr.row-editing input { padding: 0.4rem 0.6rem; border: 1px solid var(--primary); border-radius: 4px; font-size: 0.9rem; width: 100%; }
+
+/* Text Colors */
+.text-danger { color: var(--danger); font-weight: 600; }
 
 @media (max-width: 900px) {
   .landing-hero { grid-template-columns: 1fr; padding: 2rem 1.25rem; }

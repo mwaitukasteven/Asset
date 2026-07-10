@@ -42,20 +42,7 @@ export default function TenantDashboard() {
           </Link>
         </div>
       </div>
-      {notifications.length > 0 && (
-        <div className="card">
-          <h3>Recent Notifications from Lease Manager</h3>
-          <ul className="notification-list">
-            {notifications.slice(0, 5).map((n) => (
-              <li key={n.id} className="unread">
-                <strong>{n.title}</strong>
-                <p className="muted">{n.message}</p>
-              </li>
-            ))}
-          </ul>
-          <Link to="/tenant/notifications" className="link-muted">View all →</Link>
-        </div>
-      )}
+      {/* Notifications are accessed via the Notifications button above */}
     </>
   );
 }

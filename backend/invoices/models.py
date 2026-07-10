@@ -59,6 +59,18 @@ class Invoice(models.Model):
     null=True,
     blank=True)
 
+    bank_name = models.CharField(
+        max_length=100,
+        blank=True,
+        default=''
+    )
+
+    bank_account_number = models.CharField(
+        max_length=100,
+        blank=True,
+        default=''
+    )
+
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,

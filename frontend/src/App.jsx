@@ -14,10 +14,11 @@ import TenantsPage from './pages/TenantsPage';
 import LeasesPage from './pages/LeasesPage';
 import PropertiesPage from './pages/PropertiesPage';
 import InvoicesPage from './pages/InvoicesPage';
-import PaymentsPage from './pages/PaymentsPage';
+import PaymentConfirmationsPage from './pages/PaymentConfirmationsPage';
 import BudgetDashboard from './pages/BudgetDashboard';
 import BudgetPlansPage from './pages/BudgetPlansPage';
 import BudgetLinesPage from './pages/BudgetLinesPage';
+import ExpensesPage from './pages/ExpensesPage';
 import FinancePaymentsPage from './pages/FinancePaymentsPage';
 import TenantDashboard from './pages/TenantDashboard';
 import TenantContractsPage from './pages/TenantContractsPage';
@@ -47,10 +48,11 @@ export default function App() {
         <Route path="leases" element={<ProtectedRoute roles={['lease_officer']}><LeasesPage /></ProtectedRoute>} />
         <Route path="properties" element={<ProtectedRoute roles={['lease_officer']}><PropertiesPage /></ProtectedRoute>} />
         <Route path="invoices" element={<ProtectedRoute roles={['lease_officer']}><InvoicesPage /></ProtectedRoute>} />
-        <Route path="payments" element={<ProtectedRoute roles={['lease_officer']}><PaymentsPage /></ProtectedRoute>} />
+        <Route path="payment-confirmations" element={<ProtectedRoute roles={['lease_officer']}><PaymentConfirmationsPage /></ProtectedRoute>} />
         <Route path="budgets" element={<ProtectedRoute roles={['finance_officer']}><BudgetDashboard /></ProtectedRoute>} />
         <Route path="budgets/plans" element={<ProtectedRoute roles={['finance_officer']}><BudgetPlansPage /></ProtectedRoute>} />
         <Route path="budgets/lines" element={<ProtectedRoute roles={['finance_officer']}><BudgetLinesPage /></ProtectedRoute>} />
+        <Route path="expenses" element={<ProtectedRoute roles={['finance_officer']}><ExpensesPage /></ProtectedRoute>} />
         <Route path="finance/payments" element={<ProtectedRoute roles={['finance_officer']}><FinancePaymentsPage /></ProtectedRoute>} />
         <Route path="reports" element={<ProtectedRoute roles={['lease_officer', 'finance_officer']}><FinancialReportsPage /></ProtectedRoute>} />
         <Route path="tenant" element={<ProtectedRoute roles={['tenant']}><TenantDashboard /></ProtectedRoute>} />

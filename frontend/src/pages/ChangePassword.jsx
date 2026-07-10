@@ -45,6 +45,7 @@ export default function ChangePassword() {
               required
             />
           </label>
+          <p className="muted">password must be at least 8 characters long, password must contain numbers and letters, password must contain at least one special character</p>
           <label>
             New password
             <input

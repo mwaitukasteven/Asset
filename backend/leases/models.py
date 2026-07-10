@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from tenants.models import Tenant
 from properties.models import (
@@ -21,6 +22,22 @@ class LeaseAgreement(models.Model):
     on_delete=models.SET_NULL,
     null=True,
     blank=True)
+
+    lease_manager = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='managed_leases'
+    )
+
+    unit_description = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text='Free-text description for a leased portion when no actual unit exists.'
+    )
+
     start_date = models.DateField()
 
     end_date = models.DateField()

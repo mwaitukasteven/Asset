@@ -1,10 +1,13 @@
 from datetime import date, timedelta
+from io import BytesIO
+from decimal import Decimal
 
 from django.http import HttpResponse
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from weasyprint import HTML, CSS
 
 from accounts.permission import IsAdminOrLeaseOfficer, IsTenant
 from invoices.models import Invoice, InvoiceBankDetail
@@ -27,8 +30,15 @@ def generate_lease_number():
     return f'LSA-{last_lease.id + 1:06d}'
 
 
-def build_lease_contract_html(lease):
-    unit = lease.unit.unit_number if lease.unit else 'Whole property'
+def build_lease_contract_html(lease, generated_by=None):
+    from decimal import Decimal
+
+    unit = lease.unit_description or (lease.unit.unit_number if lease.unit else 'Whole property')
+    rent_amount = Decimal(lease.monthly_rent)
+    month_count = calculate_month_count(lease.start_date, lease.end_date)
+    total_rent = (rent_amount * Decimal(month_count)).quantize(Decimal('0.01'))
+    generated_by_text = generated_by or (lease.lease_manager.get_full_name() if lease.lease_manager else 'Lease Manager')
+
     return f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Lease {lease.lease_number}</title>
 <style>
@@ -36,8 +46,9 @@ body {{ font-family: Georgia, serif; max-width: 720px; margin: 40px auto; paddin
 h1 {{ text-align: center; border-bottom: 2px solid #2563eb; padding-bottom: 12px; }}
 .section {{ margin: 20px 0; }}
 .label {{ font-weight: bold; color: #475569; }}
-.signature {{ margin-top: 48px; display: flex; justify-content: space-between; }}
-.sig-line {{ border-top: 1px solid #000; width: 200px; margin-top: 40px; text-align: center; font-size: 12px; }}
+.signature {{ margin-top: 48px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }}
+.sig-line {{ border-top: 1px solid #000; width: 220px; margin-top: 40px; text-align: center; font-size: 12px; }}
+.note {{ font-size: 0.95rem; color: #475569; margin-top: 16px; }}
 </style></head><body>
 <h1>LEASE AGREEMENT</h1>
 <p style="text-align:center"><strong>Financial Management System</strong></p>
@@ -48,36 +59,91 @@ h1 {{ text-align: center; border-bottom: 2px solid #2563eb; padding-bottom: 12px
 <div class="section"><span class="label">Unit:</span> {unit}</div>
 <div class="section"><span class="label">Location:</span> {lease.property.location or 'N/A'}</div>
 <div class="section"><span class="label">Lease Period:</span> {lease.start_date} to {lease.end_date}</div>
-<div class="section"><span class="label">Monthly Rent:</span> {lease.monthly_rent}</div>
+<div class="section"><span class="label">Monthly Rent:</span> {rent_amount:.2f}</div>
+<div class="section"><span class="label">Total Rent ({month_count} months):</span> {total_rent:.2f}</div>
 <div class="section"><span class="label">Status:</span> {lease.status.upper()}</div>
-<p>This agreement is issued under the Financial Management System lease module.
-The tenant agrees to pay rent on time and comply with property usage terms.</p>
+<p class="note">This agreement is issued under the Financial Management System lease module. The tenant agrees to pay rent on time and comply with property usage terms.</p>
 <div class="signature">
-<div><div class="sig-line">Lease Manager</div></div>
+<div><div class="sig-line">{generated_by_text}</div></div>
 <div><div class="sig-line">Tenant Signature</div></div>
 </div>
 <p style="font-size:11px;color:#64748b;margin-top:32px">Generated on {date.today()}</p>
 </body></html>"""
 
 
+def generate_pdf_from_html(html_content):
+    """Convert HTML string to PDF bytes"""
+    pdf_file = BytesIO()
+    HTML(string=html_content).write_pdf(pdf_file)
+    pdf_file.seek(0)
+    return pdf_file.getvalue()
+
+
+def build_lease_contract_pdf(lease, generated_by=None):
+    """Build lease contract and return as PDF bytes"""
+    html = build_lease_contract_html(lease, generated_by)
+    return generate_pdf_from_html(html)
+
+
+def calculate_month_count(start_date, end_date):
+    if end_date < start_date:
+        return 0
+
+    months = (end_date.year - start_date.year) * 12 + (end_date.month - start_date.month)
+    if end_date.day > start_date.day:
+        return months + 1
+    return max(months, 1)
+
+
+def calculate_total_rent(lease):
+    rent_amount = Decimal(str(lease.monthly_rent))
+    month_count = calculate_month_count(lease.start_date, lease.end_date)
+    return (rent_amount * Decimal(month_count)).quantize(Decimal('0.01'))
+
+
+def create_or_update_lease_invoice(lease, bank_name='', bank_account_number=''):
+    invoice = Invoice.objects.filter(lease=lease).order_by('-created_at').first()
+    total_rent = calculate_total_rent(lease)
+    if invoice:
+        invoice.amount = total_rent
+        invoice.issue_date = lease.start_date
+        invoice.due_date = lease.end_date
+        invoice.bank_name = bank_name
+        invoice.bank_account_number = bank_account_number
+        invoice.save(update_fields=['amount', 'issue_date', 'due_date', 'bank_name', 'bank_account_number'])
+        return invoice
+
+    return Invoice.objects.create(
+        lease=lease,
+        invoice_number=generate_invoice_number(),
+        amount=total_rent,
+        issue_date=lease.start_date,
+        due_date=lease.end_date,
+        bank_name=bank_name,
+        bank_account_number=bank_account_number,
+    )
+
+
 class LeaseAgreementViewSet(viewsets.ModelViewSet):
-    queryset = LeaseAgreement.objects.select_related('tenant', 'property', 'unit').all()
+    queryset = LeaseAgreement.objects.select_related('tenant', 'property', 'unit', 'lease_manager').all()
     serializer_class = LeaseAgreementSerializer
     permission_classes = [IsAdminOrLeaseOfficer]
 
     def perform_create(self, serializer):
-        lease = serializer.save(lease_number=generate_lease_number())
+        lease = serializer.save(
+            lease_number=generate_lease_number(),
+            lease_manager=self.request.user,
+        )
         if lease.unit:
             lease.unit.is_occupied = True
             lease.unit.save(update_fields=['is_occupied'])
         active_bank = InvoiceBankDetail.objects.filter(is_active=True).first()
-        Invoice.objects.create(
-            lease=lease,
-            invoice_number=generate_invoice_number(),
-            amount=lease.monthly_rent,
-            issue_date=date.today(),
-            due_date=date.today() + timedelta(days=7),
-            bank_detail=active_bank,
+        bank_name = self.request.data.get('bank_name', '') or (active_bank.bank_name if active_bank else '')
+        bank_account_number = self.request.data.get('bank_account_number', '') or (active_bank.account_number if active_bank else '')
+        create_or_update_lease_invoice(
+            lease,
+            bank_name=bank_name,
+            bank_account_number=bank_account_number,
         )
         notify_lease_created(lease)
 
@@ -102,9 +168,10 @@ class LeaseAgreementViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['get'], url_path='download-contract')
     def download_contract(self, request, pk=None):
         lease = self.get_object()
-        html = build_lease_contract_html(lease)
-        response = HttpResponse(html, content_type='text/html')
-        filename = f'lease_{lease.lease_number or lease.id}.html'
+        manager_name = request.user.get_full_name() or request.user.username
+        pdf_content = build_lease_contract_pdf(lease, generated_by=f'Generated by: {manager_name}')
+        response = HttpResponse(pdf_content, content_type='application/pdf')
+        filename = f'lease_{lease.lease_number or lease.id}.pdf'
         response['Content-Disposition'] = f'attachment; filename="{filename}"'
         return response
 
@@ -115,14 +182,15 @@ class MyLeaseViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         return LeaseAgreement.objects.select_related(
-            'tenant', 'property', 'unit',
+            'tenant', 'property', 'unit', 'lease_manager',
         ).filter(tenant__user=self.request.user)
 
     @action(detail=True, methods=['get'], url_path='download-contract')
     def download_contract(self, request, pk=None):
         lease = self.get_object()
-        html = build_lease_contract_html(lease)
-        response = HttpResponse(html, content_type='text/html')
-        filename = f'lease_{lease.lease_number or lease.id}.html'
+        manager_name = lease.lease_manager.get_full_name() if lease.lease_manager else request.user.get_full_name() or request.user.username
+        pdf_content = build_lease_contract_pdf(lease, generated_by=f'Generated by: {manager_name}')
+        response = HttpResponse(pdf_content, content_type='application/pdf')
+        filename = f'lease_{lease.lease_number or lease.id}.pdf'
         response['Content-Disposition'] = f'attachment; filename="{filename}"'
         return response

@@ -46,12 +46,12 @@ export default function PropertiesPage() {
       <div className="page-header">
         <h2>Assets / Properties</h2>
         <div className="actions">
-          <button className="btn secondary" type="button" onClick={fetchExternal}>
+          {/* <button className="btn secondary" type="button" onClick={fetchExternal}>
             Fetch External Assets
           </button>
           <button className="btn" type="button" onClick={syncAssets}>
             Sync to Local Registry
-          </button>
+          </button> */}
         </div>
       </div>
       {message && <p className="success">{message}</p>}

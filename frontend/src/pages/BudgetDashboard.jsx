@@ -73,16 +73,16 @@ export default function BudgetDashboard() {
         <h3>Recent Lease Payments (Revenue)</h3>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Reference</th></tr></thead>
+            <thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Invoice Number</th></tr></thead>
             <tbody>
               {data.recent_payments?.length === 0 ? (
                 <tr><td colSpan={4} className="muted">No payments recorded yet.</td></tr>
               ) : data.recent_payments?.map((p) => (
                 <tr key={p.id}>
                   <td>{p.payment_date}</td>
-                  <td>{p.amount_paid}</td>
+                  <td>{Number(p.amount_paid).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                   <td>{p.payment_method}</td>
-                  <td>{p.reference_number}</td>
+                  <td>{p.invoice_number}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../api/client';
+import { formatMoney } from '../utils/format';
 
 async function downloadContract(id) {
   const token = localStorage.getItem('access_token');
@@ -10,7 +11,7 @@ async function downloadContract(id) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `lease_${id}.html`;
+  a.download = `lease_${id}.pdf`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -36,9 +37,10 @@ export default function TenantContractsPage() {
             </div>
             <dl>
               <div><dt>Property</dt><dd>{c.property_name}</dd></div>
-              <div><dt>Unit</dt><dd>{c.unit_number || 'Whole property'}</dd></div>
+              <div><dt>Unit</dt><dd>{c.unit_description || c.unit_number || 'Whole property'}</dd></div>
               <div><dt>Period</dt><dd>{c.start_date} → {c.end_date}</dd></div>
-              <div><dt>Monthly Rent</dt><dd>{c.monthly_rent}</dd></div>
+              <div><dt>Monthly Rent</dt><dd>{formatMoney(c.monthly_rent)}</dd></div>
+              <div><dt>Total Rent</dt><dd>{formatMoney(c.total_rent)}</dd></div>
             </dl>
             <button className="btn btn-sm" type="button" onClick={() => downloadContract(c.id)}>Download Agreement</button>
           </article>

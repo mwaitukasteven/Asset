@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import api from '../api/client';
+import { formatInputNumber, formatMoney, parseNumber } from '../utils/format';
 
 const emptyForm = {
   tenant: '',
   property: '',
   unit: '',
+  unit_description: '',
   start_date: '',
   end_date: '',
   monthly_rent: '',
+  bank_name: '',
+  bank_account_number: '',
   status: 'active',
 };
 
@@ -16,6 +20,10 @@ export default function LeasesPage() {
   const [tenants, setTenants] = useState([]);
   const [properties, setProperties] = useState([]);
   const [units, setUnits] = useState([]);
+  const [tenantQuery, setTenantQuery] = useState('');
+  const [propertyQuery, setPropertyQuery] = useState('');
+  const [floorQuery, setFloorQuery] = useState('');
+  const [wholeProperty, setWholeProperty] = useState(true);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
 
@@ -52,8 +60,11 @@ export default function LeasesPage() {
         ...form,
         tenant: Number(form.tenant),
         property: Number(form.property),
-        unit: form.unit ? Number(form.unit) : null,
-        monthly_rent: form.monthly_rent,
+        unit: null,
+        unit_description: form.unit_description,
+        monthly_rent: parseNumber(form.monthly_rent),
+        bank_name: form.bank_name,
+        bank_account_number: form.bank_account_number,
       });
       setForm(emptyForm);
       load();
@@ -76,7 +87,7 @@ export default function LeasesPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `lease_${id}.html`;
+    a.download = `lease_${id}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -91,48 +102,59 @@ export default function LeasesPage() {
         <form className="form-grid" onSubmit={handleSubmit}>
           <label>
             Tenant
+            <input placeholder="Search tenant" value={tenantQuery} onChange={(e) => setTenantQuery(e.target.value)} />
             <select
               value={form.tenant}
               onChange={(e) => setForm({ ...form, tenant: e.target.value })}
               required
             >
               <option value="">Select tenant</option>
-              {tenants.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.full_name}
-                </option>
-              ))}
+              {tenants
+                .filter((t) => t.full_name.toLowerCase().includes(tenantQuery.toLowerCase()))
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.full_name}
+                  </option>
+                ))}
             </select>
           </label>
           <label>
             Asset / Property
+            <input placeholder="Search property" value={propertyQuery} onChange={(e) => setPropertyQuery(e.target.value)} />
             <select
               value={form.property}
               onChange={(e) => setForm({ ...form, property: e.target.value, unit: '' })}
               required
             >
               <option value="">Select property</option>
-              {properties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.asset_name} ({p.asset_code})
-                </option>
-              ))}
+              {properties
+                .filter((p) => p.asset_name.toLowerCase().includes(propertyQuery.toLowerCase()) || p.asset_code.toLowerCase().includes(propertyQuery.toLowerCase()))
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.asset_name} ({p.asset_code})
+                  </option>
+                ))}
             </select>
           </label>
           <label>
-            Unit (optional)
-            <select
-              value={form.unit}
-              onChange={(e) => setForm({ ...form, unit: e.target.value })}
-            >
-              <option value="">Whole property</option>
-              {units.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.unit_number} {u.floor ? `(Floor ${u.floor})` : ''}
-                </option>
-              ))}
-            </select>
+            Lease whole property?
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <label><input type="radio" checked={wholeProperty} onChange={() => { setWholeProperty(true); setForm({ ...form, unit: '', unit_description: '' }); }} /> Yes</label>
+              <label><input type="radio" checked={!wholeProperty} onChange={() => { setWholeProperty(false); setForm({ ...form, unit: '', unit_description: '' }); }} /> No</label>
+            </div>
           </label>
+
+          {!wholeProperty && (
+            <label>
+              Unit / Space description
+              <input
+                placeholder="Enter unit or space description"
+                value={form.unit_description}
+                onChange={(e) => setForm({ ...form, unit_description: e.target.value })}
+                required
+              />
+            </label>
+          )}
           <label>
             Start date
             <input
@@ -154,13 +176,53 @@ export default function LeasesPage() {
           <label>
             Monthly rent
             <input
-              type="number"
-              step="0.01"
-              value={form.monthly_rent}
-              onChange={(e) => setForm({ ...form, monthly_rent: e.target.value })}
+              type="text"
+              inputMode="decimal"
+              value={formatInputNumber(form.monthly_rent)}
+              onChange={(e) => setForm({ ...form, monthly_rent: formatInputNumber(e.target.value) })}
+              placeholder="100,000"
               required
             />
           </label>
+          <label>
+            Bank name
+            <input
+              type="text"
+              value={form.bank_name}
+              onChange={(e) => setForm({ ...form, bank_name: e.target.value })}
+              placeholder="Bank name"
+              required
+            />
+          </label>
+          <label>
+            Bank account number
+            <input
+              type="text"
+              value={form.bank_account_number}
+              onChange={(e) => setForm({ ...form, bank_account_number: e.target.value })}
+              placeholder="Account number"
+              required
+            />
+          </label>
+          <div style={{ padding: '0.25rem 0' }}>
+            <strong>Estimated total for period: </strong>
+            <span>
+              {(() => {
+                if (!form.start_date || !form.end_date || !form.monthly_rent) return '—';
+                const sd = new Date(form.start_date);
+                const ed = new Date(form.end_date);
+                if (Number.isNaN(sd.getTime()) || Number.isNaN(ed.getTime()) || ed < sd) return '—';
+                const months = (() => {
+                  const monthDiff = (ed.getFullYear() - sd.getFullYear()) * 12 + (ed.getMonth() - sd.getMonth());
+                  if (monthDiff === 0 && ed.getDate() > sd.getDate()) return 1;
+                  if (monthDiff > 0 && ed.getDate() < sd.getDate()) return monthDiff - 1;
+                  return Math.max(monthDiff, 1);
+                })();
+                const total = parseNumber(form.monthly_rent) * months;
+                return formatMoney(total.toFixed(2));
+              })()}
+            </span>
+          </div>
           {error && <p className="error">{error}</p>}
           <button className="btn" type="submit">
             Create Lease & Generate Invoice
@@ -187,11 +249,11 @@ export default function LeasesPage() {
                 <td>{l.lease_number || `LSA-${l.id}`}</td>
                 <td>{l.tenant_name}</td>
                 <td>{l.property_name}</td>
-                <td>{l.unit_number || '—'}</td>
+                <td>{l.unit_description || l.unit_number || 'Whole property'}</td>
                 <td>
                   {l.start_date} → {l.end_date}
                 </td>
-                <td>{l.monthly_rent}</td>
+                <td>{formatMoney(l.total_rent ?? l.monthly_rent)}</td>
                 <td>
                   <span className={`badge ${l.status}`}>{l.status}</span>
                 </td>

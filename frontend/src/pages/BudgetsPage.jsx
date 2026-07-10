@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import api from '../api/client';
+import { formatInputNumber, parseNumber } from '../utils/format';
 
 const emptyBudget = { year: new Date().getFullYear(), total_budget: '' };
 const emptyLine = {
   budget: '',
   category: 'opex',
   description: '',
-  linked_property: '',
   allocated_amount: '',
-  spent_amount: '0',
 };
 
 export default function BudgetsPage() {
@@ -48,11 +47,10 @@ export default function BudgetsPage() {
     setError('');
     try {
       await api.post('/budgets/lines/', {
-        ...lineForm,
         budget: Number(lineForm.budget),
-        linked_property: lineForm.linked_property ? Number(lineForm.linked_property) : null,
-        allocated_amount: lineForm.allocated_amount,
-        spent_amount: lineForm.spent_amount || '0',
+        category: lineForm.category,
+        description: lineForm.description,
+        allocated_amount: parseNumber(lineForm.allocated_amount),
       });
       setLineForm(emptyLine);
       load();
@@ -82,10 +80,10 @@ export default function BudgetsPage() {
             <label>
               Total budget
               <input
-                type="number"
-                step="0.01"
-                value={budgetForm.total_budget}
-                onChange={(e) => setBudgetForm({ ...budgetForm, total_budget: e.target.value })}
+                type="text"
+                value={formatInputNumber(budgetForm.total_budget)}
+                onChange={(e) => setBudgetForm({ ...budgetForm, total_budget: formatInputNumber(e.target.value) })}
+                placeholder="0"
                 required
               />
             </label>
@@ -131,36 +129,13 @@ export default function BudgetsPage() {
               />
             </label>
             <label>
-              Linked asset (optional)
-              <select
-                value={lineForm.linked_property}
-                onChange={(e) => setLineForm({ ...lineForm, linked_property: e.target.value })}
-              >
-                <option value="">None</option>
-                {properties.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.asset_name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
               Allocated amount
               <input
-                type="number"
-                step="0.01"
-                value={lineForm.allocated_amount}
-                onChange={(e) => setLineForm({ ...lineForm, allocated_amount: e.target.value })}
+                type="text"
+                value={formatInputNumber(lineForm.allocated_amount)}
+                onChange={(e) => setLineForm({ ...lineForm, allocated_amount: formatInputNumber(e.target.value) })}
+                placeholder="0"
                 required
-              />
-            </label>
-            <label>
-              Spent amount
-              <input
-                type="number"
-                step="0.01"
-                value={lineForm.spent_amount}
-                onChange={(e) => setLineForm({ ...lineForm, spent_amount: e.target.value })}
               />
             </label>
             <button className="btn" type="submit">
@@ -183,7 +158,6 @@ export default function BudgetsPage() {
               <tr>
                 <th>Category</th>
                 <th>Description</th>
-                <th>Asset</th>
                 <th>Allocated</th>
                 <th>Spent</th>
               </tr>
@@ -193,9 +167,8 @@ export default function BudgetsPage() {
                 <tr key={line.id}>
                   <td>{line.category.toUpperCase()}</td>
                   <td>{line.description}</td>
-                  <td>{line.property_name || '—'}</td>
-                  <td>{line.allocated_amount}</td>
-                  <td>{line.spent_amount}</td>
+                  <td>{Number(line.allocated_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                  <td>{Number(line.spent_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 </tr>
               ))}
             </tbody>
